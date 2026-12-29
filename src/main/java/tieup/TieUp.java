@@ -21,6 +21,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.ChainBlock;
+
 import java.util.*;
 
 public class TieUp implements ModInitializer {
@@ -31,7 +34,10 @@ public class TieUp implements ModInitializer {
     public static final Identifier BLINDFOLD = Identifier.fromNamespaceAndPath("tieup", "blindfold");
     public static final Identifier TAPE = Identifier.fromNamespaceAndPath("tieup", "tape");
 
+    public static final Identifier HANG = Identifier.fromNamespaceAndPath("tieup", "hang");
+
     private static class State {
+        BlockPos chain; // set while hanging
         boolean tied;
         boolean blindfolded;
         boolean taped;
@@ -97,7 +103,28 @@ public class TieUp implements ModInitializer {
             }
             return InteractionResult.PASS;
         });
-        UseBlockCallback.EVENT.register((player, level, hand, hit) -> block(player));
+        // Sneak + right-click a chain with a lead to hang from your tied wrists
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if (isTied(player)) return InteractionResult.FAIL;
+            if (!(player instanceof ServerPlayer self) || hand != InteractionHand.MAIN_HAND
+                    || !self.getMainHandItem().is(Items.LEAD) || !self.isShiftKeyDown()
+                    || !(level.getBlockState(hit.getBlockPos()).getBlock() instanceof ChainBlock)) {
+                return InteractionResult.PASS;
+            }
+            BlockPos chain = hit.getBlockPos();
+            for (int i = 1; i <= 3; i++) {
+                if (!level.getBlockState(chain.below(i)).getCollisionShape(level, chain.below(i)).isEmpty()) {
+                    self.displayClientMessage(Component.literal("Need 3 empty blocks under the chain."), true);
+                    return InteractionResult.FAIL;
+                }
+            }
+            tie(self);
+            tied.get(self.getUUID()).chain = chain.immutable();
+            mark(self, HANG);
+            self.setNoGravity(true);
+            hold(self, chain);
+            return InteractionResult.SUCCESS;
+        });
         AttackBlockCallback.EVENT.register((player, level, hand, pos, dir) -> block(player));
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> block(player));
 
@@ -108,6 +135,15 @@ public class TieUp implements ModInitializer {
                 if (p == null || !p.isAlive()) {
                     tied.remove(uuid);
                     continue;
+                }
+                if (s.chain != null) {
+                    if (!(p.level().getBlockState(s.chain).getBlock() instanceof ChainBlock)) {
+                        release(p);
+                        continue;
+                    }
+                    if (p.distanceToSqr(s.chain.getX() + 0.5, s.chain.getY() - 2.6, s.chain.getZ() + 0.5) > 0.01) {
+                        hold(p, s.chain);
+                    }
                 }
                 boolean sneaking = p.isShiftKeyDown();
                 if (sneaking && !s.wasSneaking) {
@@ -158,6 +194,11 @@ public class TieUp implements ModInitializer {
         return speed != null && speed.hasModifier(id);
     }
 
+    private void hold(ServerPlayer p, BlockPos chain) {
+        p.setDeltaMovement(0, 0, 0);
+        p.teleportTo(chain.getX() + 0.5, chain.getY() - 2.6, chain.getZ() + 0.5);
+    }
+
     private boolean isTied(Player player) {
         State s = tied.get(player.getUUID());
         return s != null && s.tied;
@@ -188,10 +229,12 @@ public class TieUp implements ModInitializer {
     private void release(ServerPlayer p) {
         State state = tied.remove(p.getUUID());
         if (state == null) return;
+        if (state.chain != null) p.setNoGravity(false);
         AttributeInstance marks = p.getAttribute(Attributes.MOVEMENT_SPEED);
         if (marks != null) {
             marks.removeModifier(BLINDFOLD);
             marks.removeModifier(TAPE);
+            marks.removeModifier(HANG);
         }
         AttributeInstance speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
         AttributeInstance jump = p.getAttribute(Attributes.JUMP_STRENGTH);

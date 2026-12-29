@@ -32,6 +32,11 @@ public class PlayerModelMixin {
         model.leftArm.xRot = 0.6f;
         model.leftArm.yRot = 0.0f;
         model.leftArm.zRot = 0.35f;
+        if (TieUp.has(entity, TieUp.HANG)) {
+            // Arms straight up
+            model.rightArm.xRot = model.leftArm.xRot = (float) Math.PI;
+            model.rightArm.zRot = model.leftArm.zRot = 0.0f;
+        }
         // Legs straight and together
         model.rightLeg.xRot = model.rightLeg.yRot = model.rightLeg.zRot = 0.0f;
         model.leftLeg.xRot = model.leftLeg.yRot = model.leftLeg.zRot = 0.0f;

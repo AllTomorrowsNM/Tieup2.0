@@ -14,7 +14,7 @@ public class PlayerMixin {
     @Inject(method = "updatePlayerPose", at = @At("HEAD"), cancellable = true)
     private void tieup$lieDown(CallbackInfo ci) {
         Player player = (Player) (Object) this;
-        if (TieUp.has(player, TieUp.ID)) {
+        if (TieUp.has(player, TieUp.ID) && !TieUp.has(player, TieUp.HANG)) {
             player.setPose(Pose.SWIMMING);
             ci.cancel();
         }

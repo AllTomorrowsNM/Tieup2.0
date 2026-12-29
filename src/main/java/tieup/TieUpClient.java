@@ -24,7 +24,8 @@ public class TieUpClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player != null && TieUp.has(client.player, TieUp.ID)) {
+            if (client.player != null && TieUp.has(client.player, TieUp.ID)
+                    && !TieUp.has(client.player, TieUp.HANG)) {
                 client.player.setXRot(90.0f); // look at the floor
             }
         });
