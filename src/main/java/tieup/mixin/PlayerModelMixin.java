@@ -22,6 +22,9 @@ public class PlayerModelMixin {
         if (speed == null || !speed.hasModifier(TieUp.ID)) return;
 
         PlayerModel model = (PlayerModel) (Object) this;
+        // Face down, looking at the floor
+        model.head.xRot = 0.0f;
+        model.head.yRot = 0.0f;
         // Arms back, hands meeting behind the body
         model.rightArm.xRot = 0.6f;
         model.rightArm.yRot = 0.0f;
