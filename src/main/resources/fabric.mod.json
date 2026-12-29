@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "tieup",
+  "version": "1.2.0",
+  "mixins": [ "tieup.mixins.json" ],
+  "name": "Tie Up",
+  "description": "Tie up other players with a lead.",
+  "environment": "*",
+  "entrypoints": { "main": ["tieup.TieUp"] },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
